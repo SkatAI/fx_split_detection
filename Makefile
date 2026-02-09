@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: help venv sync install generate embed docker-build docker-generate docker-embed docker-logs lint clean
+.PHONY: help venv sync install generate embed classify docker-build docker-generate docker-embed docker-classify docker-logs lint clean
 
 help:
 	@echo "Available targets:"
@@ -12,6 +12,7 @@ help:
 	@echo "  make docker-build    - Build Docker image(s)"
 	@echo "  make docker-generate - Run generator in Docker"
 	@echo "  make docker-embed    - Run embedding demo in Docker"
+	@echo "  make docker-classify - Run intent classifier in Docker"
 	@echo "  make docker-logs     - Follow Docker Compose logs"
 	@echo "  make lint     - Run ruff checks"
 	@echo "  make clean    - Remove Python cache files"
@@ -31,14 +32,20 @@ generate:
 embed:
 	uv run embed-demo
 
+classify:
+	uv run classify-intents
+
 docker-build:
-	DOCKER_BUILDKIT=1 docker buildx build --load -t fx-trader-messages:latest .
+	DOCKER_BUILDKIT=1 docker buildx build --load -t twoway:latest .
 
 docker-generate:
 	docker compose run --rm generate
 
 docker-embed:
 	docker compose run --rm embed
+
+docker-classify:
+	docker compose run --rm classify
 
 docker-logs:
 	docker compose logs -f --tail=200

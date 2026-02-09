@@ -12,3 +12,10 @@ services:
     command: embed-demo --in data/raw/messages.csv --out-dir data/embeddings
     volumes:
       - ./data:/app/data
+
+  classify:
+    image: twoway
+    build: .
+    command: classify-intents
+    volumes:
+      - ./data:/app/data

@@ -20,7 +20,10 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     "numpy>=1.26.0" \
     "scikit-learn>=1.4.0" \
     "sentence-transformers>=3.0.0" \
+    --extra-index-url https://download.pytorch.org/whl/cpu \
     "torch>=2.2.0"
+
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
 
 COPY src /app/src
 RUN pip install --no-deps .

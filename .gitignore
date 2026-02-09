@@ -21,3 +21,6 @@ data/embeddings/*
 .ipynb_checkpoints/
 .vscode/
 .DS_Store
+
+# misc
+todo.md

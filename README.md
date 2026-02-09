@@ -17,6 +17,7 @@ Python demo repository for synthetic FX trader message generation.
 │   └── message_intent_generator_specs.md
 ├── pyproject.toml
 └── src/
+    ├── classify.py
     ├── embed.py
     └── generator.py
 ```
@@ -38,6 +39,11 @@ Run embedding demo:
 embed-demo
 ```
 
+Run intent classifier:
+```bash
+classify-intents
+```
+
 Embedding outputs are saved to:
 - `data/embeddings/message_embeddings.npy`
 - `data/embeddings/message_embeddings_meta.csv`
@@ -45,6 +51,17 @@ Embedding outputs are saved to:
 Or run without activating the environment:
 ```bash
 uv run generate-messages --n-per-intent 200 --seed 42 --out data/raw/messages.csv
+```
+
+## Docker
+
+The Docker image uses PyTorch CPU-only to keep the image small (~1.9GB vs ~8GB with CUDA). The `all-MiniLM-L6-v2` model is baked into the image so it doesn't re-download on every run.
+
+```bash
+make docker-build
+make docker-generate
+make docker-embed
+make docker-classify
 ```
 
 ## Notes
