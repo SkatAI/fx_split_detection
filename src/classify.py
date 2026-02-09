@@ -1,6 +1,7 @@
 import argparse
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
@@ -20,6 +21,11 @@ def main() -> None:
         type=Path,
         default=Path("data/embeddings/message_embeddings_meta.csv"),
     )
+    parser.add_argument(
+        "--out-model",
+        type=Path,
+        default=Path("data/models/intent_classifier.joblib"),
+    )
     args = parser.parse_args()
 
     X = np.load(args.embeddings)
@@ -38,6 +44,10 @@ def main() -> None:
     y_pred = clf.predict(X_test)
     print(classification_report(y_test, y_pred))
     print(f"Accuracy: {accuracy_score(y_test, y_pred):.4f}")
+
+    args.out_model.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(clf, args.out_model)
+    print(f"Saved model: {args.out_model}")
 
 
 if __name__ == "__main__":
