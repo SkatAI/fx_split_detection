@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+venv/
+.env
+
+# Packaging
+build/
+dist/
+*.egg-info/
+
+# Data and model artifacts
+data/raw/*
+!data/raw/.gitkeep
+
+# Notebook / editor
+.ipynb_checkpoints/
+.vscode/
+.DS_Store

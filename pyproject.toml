@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fx-trader-messages"
+version = "0.1.0"
+description = "Demo repo for synthetic FX trader message generation."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+  { name = "Twoway Team" }
+]
+dependencies = [
+  "pandas>=2.2.0",
+  "tqdm>=4.66.0"
+]
+
+[project.optional-dependencies]
+dev = [
+  "ipykernel>=6.29.0",
+  "ruff>=0.6.0"
+]
+
+[project.scripts]
+generate-messages = "generator:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = ["generator"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
