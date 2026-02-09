@@ -13,7 +13,11 @@ authors = [
 ]
 dependencies = [
   "pandas>=2.2.0",
-  "tqdm>=4.66.0"
+  "tqdm>=4.66.0",
+  "numpy>=1.26.0",
+  "scikit-learn>=1.4.0",
+  "sentence-transformers>=3.0.0",
+  "torch>=2.2.0"
 ]
 
 [project.optional-dependencies]
@@ -24,10 +28,11 @@ dev = [
 
 [project.scripts]
 generate-messages = "generator:main"
+embed-demo = "embed:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
-py-modules = ["generator"]
+py-modules = ["generator", "embed"]
 
 [tool.ruff]
 line-length = 100

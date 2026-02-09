@@ -1,0 +1,14 @@
+services:
+  generate:
+    image: twoway
+    build: .
+    command: generate-messages --n-per-intent 1000 --out data/raw/messages.csv
+    volumes:
+      - ./data:/app/data
+
+  embed:
+    image: twoway
+    build: .
+    command: embed-demo --in data/raw/messages.csv --out-dir data/embeddings
+    volumes:
+      - ./data:/app/data

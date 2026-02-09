@@ -1,6 +1,6 @@
-SHELL := /bin/zsh
+SHELL := /bin/sh
 
-.PHONY: help venv sync install generate lint clean
+.PHONY: help venv sync install generate embed docker-build docker-generate docker-embed docker-logs lint clean
 
 help:
 	@echo "Available targets:"
@@ -8,6 +8,11 @@ help:
 	@echo "  make sync     - Install project + dev dependencies with uv"
 	@echo "  make install  - Install project dependencies with uv"
 	@echo "  make generate - Generate synthetic FX message CSV"
+	@echo "  make embed    - Run simple embedding demo"
+	@echo "  make docker-build    - Build Docker image(s)"
+	@echo "  make docker-generate - Run generator in Docker"
+	@echo "  make docker-embed    - Run embedding demo in Docker"
+	@echo "  make docker-logs     - Follow Docker Compose logs"
 	@echo "  make lint     - Run ruff checks"
 	@echo "  make clean    - Remove Python cache files"
 
@@ -22,6 +27,21 @@ install: venv
 
 generate:
 	uv run generate-messages --n-per-intent 10
+
+embed:
+	uv run embed-demo
+
+docker-build:
+	DOCKER_BUILDKIT=1 docker buildx build --load -t fx-trader-messages:latest .
+
+docker-generate:
+	docker compose run --rm generate
+
+docker-embed:
+	docker compose run --rm embed
+
+docker-logs:
+	docker compose logs -f --tail=200
 
 lint:
 	uv run ruff check src

@@ -17,6 +17,7 @@ Python demo repository for synthetic FX trader message generation.
 │   └── message_intent_generator_specs.md
 ├── pyproject.toml
 └── src/
+    ├── embed.py
     └── generator.py
 ```
 
@@ -31,6 +32,15 @@ Generate messages:
 ```bash
 generate-messages
 ```
+
+Run embedding demo:
+```bash
+embed-demo
+```
+
+Embedding outputs are saved to:
+- `data/embeddings/message_embeddings.npy`
+- `data/embeddings/message_embeddings_meta.csv`
 
 Or run without activating the environment:
 ```bash

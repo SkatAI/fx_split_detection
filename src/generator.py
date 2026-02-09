@@ -1,9 +1,7 @@
-from __future__ import annotations
 """Synthetic FX trader message generator for demo datasets."""
 
 import argparse
 import re
-from dataclasses import dataclass
 from pathlib import Path
 from random import Random
 import pandas as pd
@@ -42,15 +40,6 @@ ABBREVIATIONS = [
     ("as soon as possible", "asap"),
     ("for your information", "fyi"),
 ]
-
-
-@dataclass
-class Sample:
-    """Single generated message with its intent label."""
-
-    text: str
-    intent: str
-
 
 def _price(rng: Random) -> str:
     """Return a random FX-like numeric value as a string."""
@@ -172,33 +161,33 @@ def _apply_desk_lingo(text: str, rng: Random, prob: float = 0.35) -> str:
     return updated
 
 
-def generate_samples(n_per_intent: int = 100, seed: int = 7) -> list[Sample]:
+def generate_samples(n_per_intent: int = 100, seed: int = 7) -> list[dict[str, str]]:
     """Generate balanced synthetic messages across all intents.
 
     Duplicates are allowed to keep generation fast for large sample sizes.
     """
 
     rng = Random(seed)
-    records: list[Sample] = []
+    records: list[dict[str, str]] = []
 
     total = len(INTENTS) * n_per_intent
     with tqdm(total=total, desc="Generating messages", unit="msg") as pbar:
         for intent in INTENTS:
             for _ in range(n_per_intent):
                 text = _template(intent, rng)
-                records.append(Sample(text=text, intent=intent))
+                records.append({"text": text, "intent": intent})
                 pbar.update(1)
 
     rng.shuffle(records)
     return records
 
 
-def save_csv(samples: list[Sample], output_path: Path) -> None:
+def save_csv(samples: list[dict[str, str]], output_path: Path) -> None:
     """Write generated samples to CSV with columns: id, text, intent."""
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     rows = [
-        {"id": i, "text": sample.text, "intent": sample.intent}
+        {"id": i, "text": sample["text"], "intent": sample["intent"]}
         for i, sample in enumerate(samples, start=1)
     ]
     pd.DataFrame(rows, columns=["id", "text", "intent"]).to_csv(output_path, index=False)
