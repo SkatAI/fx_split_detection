@@ -29,13 +29,12 @@ dev = [
 
 [project.scripts]
 generate-messages = "generator:main"
-embed-demo = "embed:main"
 classify-intents = "classify:main"
 detect-splits = "detect_splits:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
-py-modules = ["config", "generator", "embed", "classify", "detect_splits"]
+py-modules = ["config", "generator", "classify", "detect_splits"]
 
 [tool.ruff]
 line-length = 100

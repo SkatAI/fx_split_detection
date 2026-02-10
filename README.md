@@ -1,6 +1,14 @@
-# FX Trader Messages Demo
+# Split FX Message Detection
 
-Python demo repository for synthetic FX trader message generation.
+Detect and reconcile split FX trader messages using classifier confidence.
+
+In real-time chat, traders often split a single intent across multiple messages — for example, `"done 5m EUR/USD"` followed a few messages later by `"1m @ 1.0842"`. Each fragment alone is ambiguous, but together they form a complete trade execution.
+
+**Method.** An intent classifier (logistic regression over sentence embeddings) is trained on clean, complete messages across 6 intent classes: `RFQ`, `QUOTE`, `TRADE`, `AXE`, `MARKET_COLOR`, `OTHER`. Split fragments are detected by their low classifier confidence — the model can't assign a clear intent to an incomplete message. The detector then scans a lookahead window for another low-confidence fragment and tests whether concatenating the two restores high confidence. Among all candidates in the window, it picks the pair with the highest combined confidence.
+
+**Evaluation.** A synthetic corpus with ground-truth splits (1-2 filler messages interleaved between A and B) is generated separately from the training data. Performance is measured at two levels:
+- **Fragment-level** — can the detector identify that A is incomplete? (precision / recall / F1)
+- **Pair-level** — given a correctly detected A, does it match with the right B? (pairing accuracy)
 
 ## Stack
 - Python 3.10+
@@ -21,7 +29,6 @@ Python demo repository for synthetic FX trader message generation.
     ├── classify.py
     ├── config.py
     ├── detect_splits.py
-    ├── embed.py
     └── generator.py
 ```
 
@@ -64,8 +71,7 @@ Every CLI flag maps to a config key. For example `generate-messages --n-per-inte
 ```bash
 make docker-build
 make docker-generate          # clean corpus -> messages.csv
-make docker-embed
-make docker-classify          # train on clean data
+make docker-classify          # embed + train classifier
 ```
 
 The Docker image uses PyTorch CPU-only to keep the image small (~1.9GB vs ~8GB with CUDA). The `all-MiniLM-L6-v2` model is baked into the image so it doesn't re-download on every run.
@@ -75,7 +81,6 @@ For local development without Docker:
 ```bash
 uv venv && source .venv/bin/activate && uv pip install -e .
 make generate
-make embed
 make classify
 ```
 
@@ -90,11 +95,10 @@ The classifier is trained on **clean** data (no splits), then evaluated against 
 ```bash
 make docker-build
 make docker-generate
-make docker-embed
 make docker-classify
 ```
 
-This trains the classifier on complete messages and saves it to the path in `classifier.model_path`.
+This embeds the clean messages and trains the classifier, saving it to the path in `classifier.model_path`.
 
 ### 2. Generate split corpus
 
@@ -124,7 +128,6 @@ This will:
 
 ```bash
 make generate
-make embed
 make classify
 make generate-splits
 make detect-splits

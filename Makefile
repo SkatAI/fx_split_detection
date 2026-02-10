@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: help venv sync install generate generate-splits embed classify detect-splits docker-build docker-generate docker-generate-splits docker-embed docker-classify docker-detect-splits docker-logs lint clean
+.PHONY: help venv sync install generate generate-splits classify detect-splits docker-build docker-generate docker-generate-splits docker-classify docker-detect-splits docker-logs lint clean
 
 help:
 	@echo "Available targets:"
@@ -9,12 +9,10 @@ help:
 	@echo "  make install  - Install project dependencies with uv"
 	@echo "  make generate - Generate clean synthetic FX message CSV"
 	@echo "  make generate-splits - Generate split corpus to messages-splits.csv"
-	@echo "  make embed    - Run simple embedding demo"
 	@echo "  make docker-build    - Build Docker image(s)"
 	@echo "  make docker-generate - Run generator in Docker"
 	@echo "  make docker-generate-splits - Generate split corpus in Docker"
-	@echo "  make docker-embed    - Run embedding demo in Docker"
-	@echo "  make docker-classify - Run intent classifier in Docker"
+	@echo "  make docker-classify - Embed + train intent classifier in Docker"
 	@echo "  make docker-detect-splits - Detect split messages in Docker"
 	@echo "  make docker-logs     - Follow Docker Compose logs"
 	@echo "  make lint     - Run ruff checks"
@@ -35,9 +33,6 @@ generate:
 generate-splits:
 	uv run generate-messages --split
 
-embed:
-	uv run embed-demo
-
 classify:
 	uv run classify-intents
 
@@ -52,9 +47,6 @@ docker-generate:
 
 docker-generate-splits:
 	docker compose run --rm generate-splits
-
-docker-embed:
-	docker compose run --rm embed
 
 docker-classify:
 	docker compose run --rm classify

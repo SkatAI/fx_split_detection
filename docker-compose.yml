@@ -17,15 +17,6 @@ services:
       - ./config.yaml:/app/config.yaml:ro
       - ./src:/app/src:ro
 
-  embed:
-    image: twoway
-    build: .
-    command: embed-demo
-    volumes:
-      - ./data:/app/data
-      - ./config.yaml:/app/config.yaml:ro
-      - ./src:/app/src:ro
-
   classify:
     image: twoway
     build: .
