@@ -17,7 +17,8 @@ dependencies = [
   "numpy>=1.26.0",
   "scikit-learn>=1.4.0",
   "sentence-transformers>=3.0.0",
-  "torch>=2.2.0"
+  "torch>=2.2.0",
+  "pyyaml>=6.0"
 ]
 
 [project.optional-dependencies]
@@ -30,10 +31,11 @@ dev = [
 generate-messages = "generator:main"
 embed-demo = "embed:main"
 classify-intents = "classify:main"
+detect-splits = "detect_splits:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
-py-modules = ["generator", "embed", "classify"]
+py-modules = ["config", "generator", "embed", "classify", "detect_splits"]
 
 [tool.ruff]
 line-length = 100

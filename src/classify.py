@@ -8,23 +8,28 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import classification_report, accuracy_score
 from sklearn.model_selection import train_test_split
 
+from config import load_config
+
 
 def main() -> None:
+    cfg = load_config()
+    clf_cfg = cfg.get("classifier", {})
+
     parser = argparse.ArgumentParser(description="Train intent classifier on pre-computed embeddings.")
     parser.add_argument(
         "--embeddings",
         type=Path,
-        default=Path("data/embeddings/message_embeddings.npy"),
+        default=Path(clf_cfg.get("embeddings", "data/embeddings/message_embeddings.npy")),
     )
     parser.add_argument(
         "--meta",
         type=Path,
-        default=Path("data/embeddings/message_embeddings_meta.csv"),
+        default=Path(clf_cfg.get("meta", "data/embeddings/message_embeddings_meta.csv")),
     )
     parser.add_argument(
         "--out-model",
         type=Path,
-        default=Path("data/models/intent_classifier.joblib"),
+        default=Path(clf_cfg.get("model_path", "data/models/intent_classifier.joblib")),
     )
     args = parser.parse_args()
 

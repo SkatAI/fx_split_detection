@@ -6,12 +6,27 @@ import pandas as pd
 from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
 
+from config import load_config
+
 
 def main() -> None:
+    cfg = load_config()
+    gen_cfg = cfg.get("generator", {})
+    emb_cfg = cfg.get("embeddings", {})
+
     parser = argparse.ArgumentParser(description="Create embeddings from generated messages.")
-    parser.add_argument("--in", dest="input_csv", type=Path, default=Path("data/raw/messages.csv"))
-    parser.add_argument("--out-dir", type=Path, default=Path("data/embeddings"))
-    parser.add_argument("--model", type=str, default="all-MiniLM-L6-v2")
+    parser.add_argument(
+        "--in", dest="input_csv", type=Path,
+        default=Path(gen_cfg.get("out", "data/raw/messages.csv")),
+    )
+    parser.add_argument(
+        "--out-dir", type=Path,
+        default=Path(emb_cfg.get("out_dir", "data/embeddings")),
+    )
+    parser.add_argument(
+        "--embed-model", type=str,
+        default=cfg.get("embed_model", "all-MiniLM-L6-v2"),
+    )
     args = parser.parse_args()
 
     df = pd.read_csv(args.input_csv)
@@ -21,7 +36,7 @@ def main() -> None:
     if not texts:
         raise ValueError("Input CSV has no rows to embed.")
 
-    model = SentenceTransformer(args.model)
+    model = SentenceTransformer(args.embed_model)
     embeddings = model.encode(texts, convert_to_numpy=True)
     similarity = cosine_similarity(embeddings[: min(5, len(embeddings))])
 

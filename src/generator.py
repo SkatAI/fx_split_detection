@@ -4,8 +4,11 @@ import argparse
 import re
 from pathlib import Path
 from random import Random
+
 import pandas as pd
 from tqdm import tqdm
+
+from config import load_config
 
 INTENTS = ["RFQ", "QUOTE", "TRADE", "AXE", "MARKET_COLOR", "OTHER"]
 PAIRS = ["EUR/USD", "USD/JPY", "GBP/USD", "AUD/USD", "USD/CHF"]
@@ -47,7 +50,7 @@ def _price(rng: Random) -> str:
     return f"{rng.uniform(0.50, 2.00):.4f}"
 
 
-def _template(intent: str, rng: Random) -> str:
+def _template(intent: str, rng: Random, *, prob_lingo: float = 0.35) -> str:
     """Render one message template for the given intent."""
 
     pair = rng.choice(PAIRS)
@@ -148,63 +151,160 @@ def _template(intent: str, rng: Random) -> str:
             "fyi delay on settlement, cnf asap",
         ],
     }
-    return _apply_desk_lingo(rng.choice(templates[intent]), rng)
+    return _apply_desk_lingo(rng.choice(templates[intent]), rng, prob_lingo=prob_lingo)
 
 
-def _apply_desk_lingo(text: str, rng: Random, prob: float = 0.35) -> str:
+def _apply_desk_lingo(text: str, rng: Random, *, prob_lingo: float = 0.35) -> str:
     """Randomly apply chat abbreviations to make language more desk-like."""
 
     updated = text
     for full, short in ABBREVIATIONS:
-        if rng.random() < prob:
+        if rng.random() < prob_lingo:
             updated = re.sub(rf"\b{re.escape(full)}\b", short, updated, flags=re.IGNORECASE)
     return updated
 
 
-def generate_samples(n_per_intent: int = 100, seed: int = 7) -> list[dict[str, str]]:
+def _split_message(text: str, rng: Random, *, split_boundary: float = 0.4) -> tuple[str, str]:
+    """Split a message at *split_boundary* fraction through (by word count).
+
+    split_boundary=0.1 → ~10% of words in part A, ~90% in part B.
+    split_boundary=0.4 → ~40% in A, ~60% in B.
+    """
+    words = text.split()
+    if len(words) < 2:
+        return words[0], words[0]
+    cut = max(1, min(len(words) - 1, round(len(words) * split_boundary)))
+    return " ".join(words[:cut]), " ".join(words[cut:])
+
+
+def generate_samples(
+    n_per_intent: int = 100,
+    seed: int = 7,
+    split_ratio: float = 0.0,
+    prob_lingo: float = 0.35,
+    split_boundary: float = 0.4,
+) -> list[dict]:
     """Generate balanced synthetic messages across all intents.
 
-    Duplicates are allowed to keep generation fast for large sample sizes.
+    When *split_ratio* > 0, that fraction of messages is split into two
+    consecutive fragments (A immediately followed by B) tagged with
+    ``is_split``, ``split_group``, and ``original_intent``.
     """
 
     rng = Random(seed)
-    records: list[dict[str, str]] = []
+    records: list[dict] = []
 
     total = len(INTENTS) * n_per_intent
     with tqdm(total=total, desc="Generating messages", unit="msg") as pbar:
         for intent in INTENTS:
             for _ in range(n_per_intent):
-                text = _template(intent, rng)
+                text = _template(intent, rng, prob_lingo=prob_lingo)
                 records.append({"text": text, "intent": intent})
                 pbar.update(1)
 
     rng.shuffle(records)
-    return records
+
+    if split_ratio <= 0.0:
+        for rec in records:
+            rec.update({"is_split": False, "split_group": -1, "original_intent": ""})
+        return records
+
+    n_to_split = max(1, int(len(records) * split_ratio))
+    split_indices = set(rng.sample(range(len(records)), n_to_split))
+
+    # Build a pool of non-split records for interleaving
+    non_split = [r for i, r in enumerate(records) if i not in split_indices]
+    to_split = [r for i, r in enumerate(records) if i in split_indices]
+
+    for rec in non_split:
+        rec.update({"is_split": False, "split_group": -1, "original_intent": ""})
+
+    split_groups: list[list[dict]] = []
+    for group_id, rec in enumerate(to_split):
+        part_a, part_b = _split_message(rec["text"], rng, split_boundary=split_boundary)
+        base = {
+            "is_split": True,
+            "split_group": group_id,
+            "original_intent": rec["intent"],
+        }
+        frag_a = {"text": part_a, "intent": rec["intent"], **base}
+        frag_b = {"text": part_b, "intent": rec["intent"], **base}
+
+        # Insert 1-2 non-split filler messages between A and B
+        n_filler = rng.randint(1, min(2, len(non_split)))
+        fillers = [non_split[rng.randrange(len(non_split))] for _ in range(n_filler)]
+        split_groups.append([frag_a, *fillers, frag_b])
+
+    # Reassemble: non-split first, then splice in split groups at random positions
+    result = list(non_split)
+    for group in split_groups:
+        pos = rng.randint(0, len(result))
+        result[pos:pos] = group
+
+    return result
 
 
-def save_csv(samples: list[dict[str, str]], output_path: Path) -> None:
-    """Write generated samples to CSV with columns: id, text, intent."""
+def save_csv(samples: list[dict], output_path: Path) -> None:
+    """Write generated samples to CSV."""
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    rows = [
-        {"id": i, "text": sample["text"], "intent": sample["intent"]}
-        for i, sample in enumerate(samples, start=1)
-    ]
-    pd.DataFrame(rows, columns=["id", "text", "intent"]).to_csv(output_path, index=False)
+    rows = []
+    for i, sample in enumerate(samples, start=1):
+        rows.append({
+            "id": i,
+            "text": sample["text"],
+            "intent": sample["intent"],
+            "is_split": sample.get("is_split", False),
+            "split_group": sample.get("split_group", -1),
+            "original_intent": sample.get("original_intent", ""),
+        })
+    cols = ["id", "text", "intent", "is_split", "split_group", "original_intent"]
+    pd.DataFrame(rows, columns=cols).to_csv(output_path, index=False)
 
 
 def main() -> None:
     """CLI entrypoint for generating and exporting synthetic messages."""
 
+    cfg = load_config()
+    gen_cfg = cfg.get("generator", {})
+    splits_cfg = cfg.get("splits", {})
+
     parser = argparse.ArgumentParser(description="Generate synthetic FX trader messages.")
-    parser.add_argument("--n-per-intent", type=int, default=1000)
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--out", type=Path, default=Path("data/raw/messages.csv"))
+    parser.add_argument("--n-per-intent", type=int, default=None)
+    parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--split-ratio", type=float, default=None)
+    parser.add_argument("--prob-lingo", type=float, default=None)
+    parser.add_argument("--split-boundary", type=float, default=None)
+    parser.add_argument(
+        "--split",
+        action="store_true",
+        help="Generate split corpus using values from config splits section.",
+    )
     args = parser.parse_args()
 
-    samples = generate_samples(n_per_intent=args.n_per_intent, seed=args.seed)
-    save_csv(samples, args.out)
-    print(f"Wrote {len(samples)} rows to {args.out}")
+    n_per_intent = args.n_per_intent if args.n_per_intent is not None else gen_cfg.get("n_per_intent", 1000)
+    seed = args.seed if args.seed is not None else gen_cfg.get("seed", 42)
+    prob_lingo = args.prob_lingo if args.prob_lingo is not None else gen_cfg.get("prob_lingo", 0.35)
+    split_boundary = args.split_boundary if args.split_boundary is not None else splits_cfg.get("split_boundary", 0.4)
+
+    if args.split:
+        split_ratio = args.split_ratio if args.split_ratio is not None else splits_cfg.get("split_ratio", 0.2)
+        out = args.out or Path(splits_cfg.get("out", "data/raw/messages-splits.csv"))
+    else:
+        split_ratio = args.split_ratio if args.split_ratio is not None else 0.0
+        out = args.out or Path(gen_cfg.get("out", "data/raw/messages.csv"))
+
+    samples = generate_samples(
+        n_per_intent=n_per_intent,
+        seed=seed,
+        split_ratio=split_ratio,
+        prob_lingo=prob_lingo,
+        split_boundary=split_boundary,
+    )
+    save_csv(samples, out)
+    n_splits = sum(1 for s in samples if s.get("is_split"))
+    print(f"Wrote {len(samples)} rows to {out} ({n_splits} split fragments)")
 
 
 if __name__ == "__main__":

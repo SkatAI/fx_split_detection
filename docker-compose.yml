@@ -2,16 +2,29 @@ services:
   generate:
     image: twoway
     build: .
-    command: generate-messages --n-per-intent 1000 --out data/raw/messages.csv
+    command: generate-messages
     volumes:
       - ./data:/app/data
+      - ./config.yaml:/app/config.yaml:ro
+      - ./src:/app/src:ro
+
+  generate-splits:
+    image: twoway
+    build: .
+    command: generate-messages --split
+    volumes:
+      - ./data:/app/data
+      - ./config.yaml:/app/config.yaml:ro
+      - ./src:/app/src:ro
 
   embed:
     image: twoway
     build: .
-    command: embed-demo --in data/raw/messages.csv --out-dir data/embeddings
+    command: embed-demo
     volumes:
       - ./data:/app/data
+      - ./config.yaml:/app/config.yaml:ro
+      - ./src:/app/src:ro
 
   classify:
     image: twoway
@@ -19,3 +32,14 @@ services:
     command: classify-intents
     volumes:
       - ./data:/app/data
+      - ./config.yaml:/app/config.yaml:ro
+      - ./src:/app/src:ro
+
+  detect-splits:
+    image: twoway
+    build: .
+    command: detect-splits
+    volumes:
+      - ./data:/app/data
+      - ./config.yaml:/app/config.yaml:ro
+      - ./src:/app/src:ro

@@ -1,0 +1,25 @@
+embed_model: all-MiniLM-L6-v2
+
+generator:
+  n_per_intent: 200
+  seed: 42
+  out: data/raw/messages.csv
+  prob_lingo: 0.50
+
+splits:
+  split_ratio: 0.2
+  split_boundary: 0.1
+  out: data/raw/messages-splits.csv
+
+embeddings:
+  out_dir: data/embeddings
+
+classifier:
+  embeddings: data/embeddings/message_embeddings.npy
+  meta: data/embeddings/message_embeddings_meta.csv
+  model_path: data/models/intent_classifier.joblib
+
+detect_splits:
+  input: data/raw/messages-splits.csv
+  confidence_threshold: 0.7
+  lookahead: 4

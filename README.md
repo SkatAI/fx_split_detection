@@ -11,6 +11,7 @@ Python demo repository for synthetic FX trader message generation.
 ├── AGENTS.md
 ├── README.md
 ├── Makefile
+├── config.yaml
 ├── data/
 │   └── raw/
 ├── docs/
@@ -18,50 +19,115 @@ Python demo repository for synthetic FX trader message generation.
 ├── pyproject.toml
 └── src/
     ├── classify.py
+    ├── config.py
+    ├── detect_splits.py
     ├── embed.py
     └── generator.py
 ```
 
+## Configuration
+
+All parameters live in `config.yaml` at the project root. Scripts read defaults from it; CLI flags override any value.
+
+```yaml
+embed_model: all-MiniLM-L6-v2        # shared by embed and detect-splits
+
+generator:
+  n_per_intent: 1000
+  seed: 42
+  out: data/raw/messages.csv
+  prob_lingo: 0.35                    # probability of applying chat abbreviations
+
+splits:
+  split_ratio: 0.2
+  split_boundary: 0.4                 # cut at this fraction (0.1 = short A, long B)
+  out: data/raw/messages-splits.csv
+
+embeddings:
+  out_dir: data/embeddings
+
+classifier:
+  embeddings: data/embeddings/message_embeddings.npy
+  meta: data/embeddings/message_embeddings_meta.csv
+  model_path: data/models/intent_classifier.joblib
+
+detect_splits:
+  input: data/raw/messages-splits.csv
+  confidence_threshold: 0.5
+  lookahead: 4                        # how far ahead to search for matching B
+```
+
+Every CLI flag maps to a config key. For example `generate-messages --n-per-intent 500` overrides `generator.n_per_intent`. The `--split` flag on `generate-messages` switches to the `splits` section for `split_ratio` and `out`.
+
 ## Quick Start
+
 ```bash
-uv venv
-source .venv/bin/activate
-uv pip install -e .
+make docker-build
+make docker-generate          # clean corpus -> messages.csv
+make docker-embed
+make docker-classify          # train on clean data
 ```
-
-Generate messages:
-```bash
-generate-messages
-```
-
-Run embedding demo:
-```bash
-embed-demo
-```
-
-Run intent classifier:
-```bash
-classify-intents
-```
-
-Embedding outputs are saved to:
-- `data/embeddings/message_embeddings.npy`
-- `data/embeddings/message_embeddings_meta.csv`
-
-Or run without activating the environment:
-```bash
-uv run generate-messages --n-per-intent 200 --seed 42 --out data/raw/messages.csv
-```
-
-## Docker
 
 The Docker image uses PyTorch CPU-only to keep the image small (~1.9GB vs ~8GB with CUDA). The `all-MiniLM-L6-v2` model is baked into the image so it doesn't re-download on every run.
+
+For local development without Docker:
+
+```bash
+uv venv && source .venv/bin/activate && uv pip install -e .
+make generate
+make embed
+make classify
+```
+
+## Split Detection
+
+In real chat, traders often split a single intent across multiple messages (e.g. "done 5m EUR/USD" followed by "1m @ 1.0842"). The split detector finds these by looking for messages where the classifier has low confidence, then checking whether concatenating nearby low-confidence messages restores high confidence.
+
+The classifier is trained on **clean** data (no splits), then evaluated against a **separate** corpus that contains splits. This keeps training and evaluation independent.
+
+### 1. Generate clean data and train the classifier
 
 ```bash
 make docker-build
 make docker-generate
 make docker-embed
 make docker-classify
+```
+
+This trains the classifier on complete messages and saves it to the path in `classifier.model_path`.
+
+### 2. Generate split corpus
+
+```bash
+make docker-generate-splits
+```
+
+This uses the `splits` section of `config.yaml` (`split_ratio`, `split_boundary`, and `out`). Each split inserts 1-2 non-split filler messages between parts A and B to simulate realistic chat interleaving. The output CSV includes ground-truth columns (`is_split`, `split_group`, `original_intent`) for evaluation.
+
+### 3. Run split detection
+
+```bash
+make docker-detect-splits
+```
+
+This will:
+- Embed each message and get classifier confidence scores
+- Flag messages with max probability < `confidence_threshold` as split candidates
+- For each candidate A, scan up to `lookahead` positions ahead for a matching B (picks the B with highest combined confidence)
+- Save per-message confidence stats to `data/raw/confidence_stats.csv`
+- Report detected splits with indices, texts, combined intent, and confidence
+- Print evaluation against ground-truth labels:
+  - **Fragment-level** — can we detect that A is incomplete? (precision/recall/F1)
+  - **Pair-level** — of correctly detected A fragments, did we pair with the right B? (pairing accuracy)
+
+### Local (without Docker)
+
+```bash
+make generate
+make embed
+make classify
+make generate-splits
+make detect-splits
 ```
 
 ## Notes
