@@ -1,7 +1,6 @@
 services:
   generate:
-    image: twoway
-    build: .
+    image: dataskat/twoway:latest
     command: generate-messages
     volumes:
       - ./data:/app/data
@@ -9,8 +8,7 @@ services:
       - ./src:/app/src:ro
 
   generate-splits:
-    image: twoway
-    build: .
+    image: dataskat/twoway:latest
     command: generate-messages --split
     volumes:
       - ./data:/app/data
@@ -18,8 +16,7 @@ services:
       - ./src:/app/src:ro
 
   classify:
-    image: twoway
-    build: .
+    image: dataskat/twoway:latest
     command: classify-intents
     volumes:
       - ./data:/app/data
@@ -27,8 +24,7 @@ services:
       - ./src:/app/src:ro
 
   detect-splits:
-    image: twoway
-    build: .
+    image: dataskat/twoway:latest
     command: detect-splits
     volumes:
       - ./data:/app/data

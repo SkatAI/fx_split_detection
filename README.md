@@ -69,12 +69,12 @@ Every CLI flag maps to a config key. For example `generate-messages --n-per-inte
 ## Quick Start
 
 ```bash
-make docker-build
+make docker-pull              # pull from Docker Hub (or: make docker-build)
 make docker-generate          # clean corpus -> messages.csv
 make docker-classify          # embed + train classifier
 ```
 
-The Docker image uses PyTorch CPU-only to keep the image small (~1.9GB vs ~8GB with CUDA). The `all-MiniLM-L6-v2` model is baked into the image so it doesn't re-download on every run.
+The image is published on Docker Hub as [`dataskat/twoway:latest`](https://hub.docker.com/r/dataskat/twoway). It uses PyTorch CPU-only to keep the image small (~1.9GB vs ~8GB with CUDA). The `all-MiniLM-L6-v2` model is baked in so it doesn't re-download on every run.
 
 For local development without Docker:
 
@@ -93,7 +93,7 @@ The classifier is trained on **clean** data (no splits), then evaluated against 
 ### 1. Generate clean data and train the classifier
 
 ```bash
-make docker-build
+make docker-pull
 make docker-generate
 make docker-classify
 ```

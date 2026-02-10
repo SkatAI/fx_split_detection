@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: help venv sync install generate generate-splits classify detect-splits docker-build docker-generate docker-generate-splits docker-classify docker-detect-splits docker-logs lint clean
+.PHONY: help venv sync install generate generate-splits classify detect-splits docker-build docker-pull docker-generate docker-generate-splits docker-classify docker-detect-splits docker-logs lint clean
 
 help:
 	@echo "Available targets:"
@@ -9,7 +9,8 @@ help:
 	@echo "  make install  - Install project dependencies with uv"
 	@echo "  make generate - Generate clean synthetic FX message CSV"
 	@echo "  make generate-splits - Generate split corpus to messages-splits.csv"
-	@echo "  make docker-build    - Build Docker image(s)"
+	@echo "  make docker-build    - Build Docker image locally"
+	@echo "  make docker-pull     - Pull image from Docker Hub"
 	@echo "  make docker-generate - Run generator in Docker"
 	@echo "  make docker-generate-splits - Generate split corpus in Docker"
 	@echo "  make docker-classify - Embed + train intent classifier in Docker"
@@ -40,7 +41,10 @@ detect-splits:
 	uv run detect-splits
 
 docker-build:
-	DOCKER_BUILDKIT=1 docker buildx build --load -t twoway:latest .
+	DOCKER_BUILDKIT=1 docker buildx build --load -t dataskat/twoway:latest .
+
+docker-pull:
+	docker pull dataskat/twoway:latest
 
 docker-generate:
 	docker compose run --rm generate
